@@ -1,0 +1,88 @@
+{
+  "suite": "LIBERO-Long",
+  "checkpoint": "checkpoint_final.pt",
+  "train_step": 2000,
+  "seed": 42,
+  "action_chunk": 8,
+  "flow_steps": 1,
+  "trials": 500,
+  "successes": 471,
+  "success_percent": 94.2,
+  "videos": 500,
+  "evaluation_log": "libero_10_checkpoint_final_exec8_diff1_libero_SR94.20/eval.log",
+  "baseline": {
+    "checkpoint": "released VLANeXt-B-Long",
+    "flow_steps": 5,
+    "successes": 470,
+    "success_percent": 94.0,
+    "delta_percentage_points": 0.2
+  },
+  "paired_starts": {
+    "both_succeeded": 448,
+    "only_meanflow_succeeded": 23,
+    "only_baseline_succeeded": 22,
+    "both_failed": 7
+  },
+  "per_task": [
+    {
+      "task": "put both the alphabet soup and the tomato sauce in the basket",
+      "trials": 50,
+      "meanflow": 47,
+      "baseline": 45
+    },
+    {
+      "task": "put both the cream cheese box and the butter in the basket",
+      "trials": 50,
+      "meanflow": 48,
+      "baseline": 46
+    },
+    {
+      "task": "turn on the stove and put the moka pot on it",
+      "trials": 50,
+      "meanflow": 48,
+      "baseline": 48
+    },
+    {
+      "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+      "trials": 50,
+      "meanflow": 46,
+      "baseline": 50
+    },
+    {
+      "task": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+      "trials": 50,
+      "meanflow": 46,
+      "baseline": 48
+    },
+    {
+      "task": "pick up the book and place it in the back compartment of the caddy",
+      "trials": 50,
+      "meanflow": 49,
+      "baseline": 50
+    },
+    {
+      "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+      "trials": 50,
+      "meanflow": 47,
+      "baseline": 47
+    },
+    {
+      "task": "put both the alphabet soup and the cream cheese box in the basket",
+      "trials": 50,
+      "meanflow": 49,
+      "baseline": 50
+    },
+    {
+      "task": "put both moka pots on the stove",
+      "trials": 50,
+      "meanflow": 43,
+      "baseline": 37
+    },
+    {
+      "task": "put the yellow and white mug in the microwave and close it",
+      "trials": 50,
+      "meanflow": 48,
+      "baseline": 49
+    }
+  ]
+}

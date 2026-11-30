@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv*/
+.cache/
+/third_party
+/checkpoints
+/datasets
+/outputs/
+/wandb/
+*.egg-info/
+.libero-config

@@ -1,0 +1,26 @@
+# Install the CUDA PyTorch wheels and flash-attn separately as described in README.md.
+numpy==1.26.4
+transformers==5.5.0
+diffusers==0.36.0
+accelerate>=1.1.1
+tensorflow-cpu==2.18.0
+tensorflow-datasets==4.9.9
+tensorflow-metadata==1.17.3
+einops
+h5py
+pandas
+pyarrow
+opencv-python==4.11.0.86
+pillow
+PyYAML
+wandb
+imageio[ffmpeg]
+matplotlib
+robosuite==1.4.1
+mujoco==3.8.1
+bddl==3.6.0
+easydict
+cloudpickle
+gym==0.26.2
+numba==0.60.0
+sentencepiece

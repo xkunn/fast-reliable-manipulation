@@ -1,0 +1,116 @@
+{
+  "overall": {
+    "trials": 2519,
+    "flow_matching_successes": 2026,
+    "meanflow_successes": 1981,
+    "flow_matching_percent": 80.429,
+    "meanflow_percent": 78.642,
+    "delta_percentage_points": -1.786,
+    "paired_outcomes": {
+      "both": 1833,
+      "meanflow_only": 148,
+      "flow_matching_only": 193,
+      "neither": 345
+    }
+  },
+  "categories": {
+    "Background Textures": {
+      "trials": 289,
+      "flow_matching_successes": 269,
+      "meanflow_successes": 273,
+      "flow_matching_percent": 93.08,
+      "meanflow_percent": 94.464,
+      "delta_percentage_points": 1.384,
+      "paired_outcomes": {
+        "both": 257,
+        "meanflow_only": 16,
+        "flow_matching_only": 12,
+        "neither": 4
+      }
+    },
+    "Camera Viewpoints": {
+      "trials": 419,
+      "flow_matching_successes": 311,
+      "meanflow_successes": 300,
+      "flow_matching_percent": 74.224,
+      "meanflow_percent": 71.599,
+      "delta_percentage_points": -2.625,
+      "paired_outcomes": {
+        "both": 278,
+        "flow_matching_only": 33,
+        "meanflow_only": 22,
+        "neither": 86
+      }
+    },
+    "Language Instructions": {
+      "trials": 383,
+      "flow_matching_successes": 322,
+      "meanflow_successes": 314,
+      "flow_matching_percent": 84.073,
+      "meanflow_percent": 81.984,
+      "delta_percentage_points": -2.089,
+      "paired_outcomes": {
+        "both": 296,
+        "neither": 43,
+        "flow_matching_only": 26,
+        "meanflow_only": 18
+      }
+    },
+    "Light Conditions": {
+      "trials": 274,
+      "flow_matching_successes": 217,
+      "meanflow_successes": 208,
+      "flow_matching_percent": 79.197,
+      "meanflow_percent": 75.912,
+      "delta_percentage_points": -3.285,
+      "paired_outcomes": {
+        "both": 189,
+        "neither": 38,
+        "flow_matching_only": 28,
+        "meanflow_only": 19
+      }
+    },
+    "Objects Layout": {
+      "trials": 312,
+      "flow_matching_successes": 257,
+      "meanflow_successes": 255,
+      "flow_matching_percent": 82.372,
+      "meanflow_percent": 81.731,
+      "delta_percentage_points": -0.641,
+      "paired_outcomes": {
+        "both": 227,
+        "meanflow_only": 28,
+        "flow_matching_only": 30,
+        "neither": 27
+      }
+    },
+    "Robot Initial States": {
+      "trials": 393,
+      "flow_matching_successes": 258,
+      "meanflow_successes": 250,
+      "flow_matching_percent": 65.649,
+      "meanflow_percent": 63.613,
+      "delta_percentage_points": -2.036,
+      "paired_outcomes": {
+        "both": 228,
+        "flow_matching_only": 30,
+        "neither": 113,
+        "meanflow_only": 22
+      }
+    },
+    "Sensor Noise": {
+      "trials": 449,
+      "flow_matching_successes": 392,
+      "meanflow_successes": 381,
+      "flow_matching_percent": 87.305,
+      "meanflow_percent": 84.855,
+      "delta_percentage_points": -2.45,
+      "paired_outcomes": {
+        "both": 358,
+        "meanflow_only": 23,
+        "flow_matching_only": 34,
+        "neither": 34
+      }
+    }
+  }
+}
