@@ -2,6 +2,21 @@
 
 Train and evaluate robot manipulation policies for high task success and low inference latency in simulation. The LIBERO baseline is the released VLANeXt-B-Long policy with a MeanFlow action head. It freezes the vision-language backbone and fine-tunes the action head for 2,000 updates to produce eight actions in one call.
 
+## Results on LIBERO-Long
+
+**One-step MeanFlow reduced median latency per eight-action chunk by 44.4% on an NVIDIA H20**, from 178.2 ms for released VLANeXt-B-Long to 99.1 ms. The two policies completed 470 and 471 of the same 500 LIBERO-Long trials, respectively. On LIBERO-Plus Long perturbations, MeanFlow scored 78.64% and VLANeXt scored 80.43%.
+
+![MeanFlow lowered median and 95th-percentile latency. Task success was 94.2% versus 94.0% on standard Long and 78.6% versus 80.4% on Plus Long.](reference/libero-long-comparison.png)
+
+| Policy | Head calls | LIBERO-Long | LIBERO-Plus Long | H20 latency, median / p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Released VLANeXt-B-Long | 5 | 470/500 | 2,026/2,519 | 178.2 / 207.1 ms |
+| MeanFlow | 1 | 471/500 | 1,981/2,519 | 99.1 / 108.7 ms |
+
+These are the fork's audited results. Standard Long uses the same 50 initial states for each of ten tasks. Plus Long uses one start per official perturbation variant. The timing runs from raw observation to eight actions at batch size one, with simulator stepping and rendering outside the timer. Each policy had 20 warmup and 100 timed calls. [Paired standard results](reference/libero-long.json) · [Paired perturbation results](reference/libero-plus-long.json) · [Timing report](reference/h20-latency.json)
+
+**Latest experiment.** Warm-starting iMF from the MeanFlow baseline gave 470/500 on LIBERO-Long. The 300-update checkpoint won selection over the 600-update checkpoint. On the 400 starts outside selection, it scored 377/400 against the parent's 378/400. MeanFlow remains the default. [Warm-start recipe](config/libero_long_imf_warm.yaml) · [Paired results and latency](reference/libero-long-imf-warm.json)
+
 ## Where work belongs
 
 Use this repo for new experiments. The [VLANeXt fork](https://github.com/xkunn/VLANeXt) records the original MeanFlow implementation. The local tag `baseline-v1` identifies the starting code for this repo.
@@ -16,17 +31,6 @@ Use this repo for new experiments. The [VLANeXt fork](https://github.com/xkunn/V
 | `checkpoints/` and `datasets/` | Local inputs that can link to shared storage |
 
 For a new comparison, save its recipe and code in Git and record the commit with the run. After evaluation, put the compact result in `reference/` and link it here. If a run needs a custom selection or scoring script, keep that script in `scripts/` so the comparison can be reproduced from a checkout.
-
-## Reference results
-
-| Policy | Head calls | LIBERO-Long | LIBERO-Plus Long | H20 latency, median / p95 |
-| --- | ---: | ---: | ---: | ---: |
-| Released VLANeXt-B-Long | 5 | 470/500 | 2,026/2,519 | 178.2 / 207.1 ms |
-| MeanFlow | 1 | 471/500 | 1,981/2,519 | 99.1 / 108.7 ms |
-
-These are the fork's audited results. Standard Long uses the same 50 initial states for each of ten tasks. Plus Long uses one start per official perturbation variant. The timing runs from raw observation to eight actions at batch size one, with simulator stepping and rendering outside the timer. Each policy had 20 warmup and 100 timed calls. [Paired standard results](reference/libero-long.json) · [Paired perturbation results](reference/libero-plus-long.json) · [Timing report](reference/h20-latency.json)
-
-**Latest experiment.** Warm-starting iMF from the MeanFlow baseline gave 470/500 on LIBERO-Long. The 300-update checkpoint won selection over the 600-update checkpoint. On the 400 starts outside selection, it scored 377/400 against the parent's 378/400. MeanFlow remains the default. [Warm-start recipe](config/libero_long_imf_warm.yaml) · [Paired results and latency](reference/libero-long-imf-warm.json)
 
 ## Fine-tune MeanFlow and iMF on LIBERO-Long
 
@@ -110,3 +114,5 @@ python -m scripts.libero_bench_eval --config config/libero_long_imf_eval.yaml
 ## Provenance and license
 
 The baseline comes from [xkunn/VLANeXt at 870f195](https://github.com/xkunn/VLANeXt/tree/870f1957427d15f30eab138b0aa6e66fca497770), built on [VLANeXt by Wu et al.](https://dravenalg.github.io/projects/VLANeXt/). The imported VLANeXt code carries the non-commercial S-Lab License 1.0. See the [license](LICENSE). The frozen baseline is tagged `baseline-v1`.
+
+The Emu tokenizer configuration and model retain the copyright notices of the Emu team, BAAI and the Hugging Face team. Those files are distributed under the [Apache License 2.0](LICENSES/Apache-2.0.txt).
