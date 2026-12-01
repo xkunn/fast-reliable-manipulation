@@ -110,6 +110,7 @@ def get_vla(cfg):
         num_train_timesteps=num_train_timesteps,
         num_inference_timesteps=num_inference_timesteps,
         scheduler_type=scheduler_type,
+        mean_flow_objective=model_config.get('mean_flow_objective', 'mf'),
         diffusion_loss_domain=model_config.get('diffusion_loss_domain', 'noise'),
         condition_type=model_config.get('condition_type', 'loose'),
         policy_hidden_size=model_config.get('policy_hidden_size', 1024),

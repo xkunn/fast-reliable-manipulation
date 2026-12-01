@@ -1,0 +1,176 @@
+{
+  "suite": "LIBERO-Long",
+  "training_objective": "imf",
+  "initial_checkpoint": "checkpoints/meanflow-long-2000.pt",
+  "seed": 42,
+  "inference_steps": 1,
+  "action_chunk": 8,
+  "screen_state_indices": [
+    2,
+    7,
+    12,
+    17,
+    22,
+    27,
+    32,
+    37,
+    42,
+    47
+  ],
+  "selection_rule": "Highest success on the ten evenly spaced starts per task; earlier step breaks ties.",
+  "screens": {
+    "300": {
+      "trials": 100,
+      "imf": 96,
+      "parent_mf": 93,
+      "imf_only": 6,
+      "parent_only": 3
+    },
+    "600": {
+      "trials": 100,
+      "imf": 90,
+      "parent_mf": 93,
+      "imf_only": 5,
+      "parent_only": 8
+    }
+  },
+  "selected_update": 300,
+  "checkpoint": "outputs/libero-long-imf-warm-600/checkpoint_300.pt",
+  "full": {
+    "trials": 500,
+    "imf": 470,
+    "parent_mf": 471,
+    "imf_only": 19,
+    "parent_only": 20
+  },
+  "outside_selection": {
+    "trials": 400,
+    "imf": 377,
+    "parent_mf": 378,
+    "imf_only": 15,
+    "parent_only": 16
+  },
+  "per_task": {
+    "1": {
+      "trials": 50,
+      "imf": 46,
+      "parent_mf": 47,
+      "imf_only": 0,
+      "parent_only": 1
+    },
+    "2": {
+      "trials": 50,
+      "imf": 46,
+      "parent_mf": 48,
+      "imf_only": 0,
+      "parent_only": 2
+    },
+    "3": {
+      "trials": 50,
+      "imf": 48,
+      "parent_mf": 48,
+      "imf_only": 2,
+      "parent_only": 2
+    },
+    "4": {
+      "trials": 50,
+      "imf": 50,
+      "parent_mf": 46,
+      "imf_only": 4,
+      "parent_only": 0
+    },
+    "5": {
+      "trials": 50,
+      "imf": 49,
+      "parent_mf": 46,
+      "imf_only": 3,
+      "parent_only": 0
+    },
+    "6": {
+      "trials": 50,
+      "imf": 49,
+      "parent_mf": 49,
+      "imf_only": 0,
+      "parent_only": 0
+    },
+    "7": {
+      "trials": 50,
+      "imf": 46,
+      "parent_mf": 47,
+      "imf_only": 2,
+      "parent_only": 3
+    },
+    "8": {
+      "trials": 50,
+      "imf": 50,
+      "parent_mf": 49,
+      "imf_only": 1,
+      "parent_only": 0
+    },
+    "9": {
+      "trials": 50,
+      "imf": 38,
+      "parent_mf": 43,
+      "imf_only": 5,
+      "parent_only": 10
+    },
+    "10": {
+      "trials": 50,
+      "imf": 48,
+      "parent_mf": 48,
+      "imf_only": 2,
+      "parent_only": 2
+    }
+  },
+  "training_config": "config/libero_long_imf_warm.yaml",
+  "training_seed": 2026,
+  "comparison": "The parent is the original MF checkpoint before these additional updates.",
+  "training_updates": 600,
+  "evaluation_config": "outputs/libero-long-imf-warm-600/confirm-300/eval.yaml",
+  "latency": {
+    "gpu": "NVIDIA H20",
+    "torch": "2.8.0+cu128",
+    "batch_size": 1,
+    "chunk_length": 8,
+    "tasks": 10,
+    "initial_state_index": 0,
+    "timed_calls_per_policy_per_metric": 100,
+    "warmup_wall_calls_per_policy": 20,
+    "precision": "evaluation BF16 autocast",
+    "simulator_stepping_and_rendering_timed": false,
+    "policies": {
+      "flow_matching": {
+        "eval_config": "config/libero_long_flow_matching_eval.yaml",
+        "raw_observation_to_chunk_ms": {
+          "p50_ms": 189.9481995,
+          "p95_ms": 238.22011145
+        },
+        "policy_call_ms": {
+          "p50_ms": 180.2658315,
+          "p95_ms": 228.0403055
+        },
+        "head_forwards_sum_ms": {
+          "p50_ms": 106.83483123779297,
+          "p95_ms": 132.7080777168274
+        }
+      },
+      "meanflow": {
+        "eval_config": "config/libero_long_mean_flow_eval.yaml",
+        "raw_observation_to_chunk_ms": {
+          "p50_ms": 109.1408365,
+          "p95_ms": 133.3717799
+        },
+        "policy_call_ms": {
+          "p50_ms": 100.0058755,
+          "p95_ms": 123.55113985
+        },
+        "head_forwards_sum_ms": {
+          "p50_ms": 24.9343204498291,
+          "p95_ms": 31.18441696166992
+        },
+        "checkpoint": "outputs/libero-long-imf-warm-600/checkpoint_300.pt",
+        "training_objective": "imf"
+      }
+    }
+  }
+}

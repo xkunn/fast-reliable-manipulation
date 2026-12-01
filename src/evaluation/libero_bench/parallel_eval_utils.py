@@ -47,7 +47,11 @@ def get_libero_max_steps(task_suite_name: str) -> int:
     return 400
 
 
-def build_episode_specs(task_suite, num_tasks, num_trials_per_task, resume_episodes=0, category_fn=None):
+def build_episode_specs(task_suite, num_tasks, num_trials_per_task, resume_episodes=0, category_fn=None,
+                        initial_state_indices=None):
+    indices = range(num_trials_per_task) if initial_state_indices is None else initial_state_indices
+    if len(indices) != num_trials_per_task or len(set(indices)) != len(indices):
+        raise ValueError("Expected one distinct initial-state index per requested trial")
     specs = []
     seen = 0
     for task_id in range(num_tasks):
@@ -60,7 +64,9 @@ def build_episode_specs(task_suite, num_tasks, num_trials_per_task, resume_episo
         task_description = task.language
         task_category = category_fn(task) if category_fn is not None else None
 
-        for episode_idx in range(num_trials_per_task):
+        for episode_idx in indices:
+            if not isinstance(episode_idx, int) or not 0 <= episode_idx < len(initial_states):
+                raise ValueError(f"Invalid initial-state index {episode_idx} for task {task_id}")
             global_episode_id = seen + 1
             seen += 1
             if global_episode_id <= resume_episodes:

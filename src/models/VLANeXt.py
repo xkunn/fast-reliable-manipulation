@@ -142,6 +142,7 @@ class VLANeXt(nn.Module):
         future_video_downsample=1,
         mean_flow_diagonal_fraction=0.5,
         mean_flow_weight_power=0.0,
+        mean_flow_objective="mf",
     ):
         super().__init__()
         
@@ -265,6 +266,9 @@ class VLANeXt(nn.Module):
             if not 0 <= mean_flow_weight_power <= 1:
                 raise ValueError("mean_flow_weight_power must be in [0, 1].")
             self.mean_flow_weight_power = mean_flow_weight_power
+            if mean_flow_objective not in ("mf", "imf"):
+                raise ValueError("mean_flow_objective must be 'mf' or 'imf'.")
+            self.mean_flow_objective = mean_flow_objective
             self.mean_flow_diagonal_fraction = mean_flow_diagonal_fraction
         self.scheduler_type = scheduler_type
         self.diffusion_loss_domain = diffusion_loss_domain
@@ -1541,7 +1545,8 @@ class VLANeXt(nn.Module):
         if self.scheduler_type == "mean_flow":
             field = partial(self._mean_flow_velocity, head)
             action_loss, flow_metrics = mean_flow_loss(
-                field, actions, self.mean_flow_diagonal_fraction, self.mean_flow_weight_power, return_metrics=True
+                field, actions, self.mean_flow_diagonal_fraction, self.mean_flow_weight_power,
+                return_metrics=True, objective=self.mean_flow_objective,
             )
         else:
             noise = torch.randn_like(actions)

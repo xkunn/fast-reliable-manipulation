@@ -1,0 +1,65 @@
+{
+  "suite": "LIBERO-Long",
+  "training_updates": 500,
+  "global_batch": 32,
+  "training_seed": 2026,
+  "evaluation_seed": 42,
+  "paired_starts": 100,
+  "successes": {
+    "mf": 61,
+    "imf": 67
+  },
+  "delta_percentage_points": 6.0,
+  "mf_only": 12,
+  "imf_only": 18,
+  "per_task_successes": {
+    "1": {
+      "mf": 8,
+      "imf": 8
+    },
+    "2": {
+      "mf": 6,
+      "imf": 5
+    },
+    "3": {
+      "mf": 3,
+      "imf": 7
+    },
+    "4": {
+      "mf": 4,
+      "imf": 5
+    },
+    "5": {
+      "mf": 5,
+      "imf": 4
+    },
+    "6": {
+      "mf": 8,
+      "imf": 10
+    },
+    "7": {
+      "mf": 2,
+      "imf": 3
+    },
+    "8": {
+      "mf": 10,
+      "imf": 10
+    },
+    "9": {
+      "mf": 8,
+      "imf": 6
+    },
+    "10": {
+      "mf": 7,
+      "imf": 9
+    }
+  },
+  "objective": "iMF Algorithm 1 boundary-velocity JVP versus original MF",
+  "action_chunk": 8,
+  "inference_head_calls": 1,
+  "mean_training_seconds_per_update": {
+    "mf": 1.61,
+    "imf": 1.74
+  },
+  "exact_paired_mcnemar_p": 0.361594608053565
+}

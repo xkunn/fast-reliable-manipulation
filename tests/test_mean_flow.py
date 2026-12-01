@@ -8,6 +8,28 @@ from src.models.modules.policies import ActionDiffusionTransformerMoE
 
 
 class MeanFlowTests(unittest.TestCase):
+    def test_imf_uses_boundary_velocity_and_stops_its_gradient(self):
+        actions = torch.arange(12).reshape(2, 3, 2).float()
+        theta = torch.tensor(0.3, requires_grad=True)
+        def field(z, r, t):
+            return theta * (z + 2 * t[:, None, None] + 3 * r[:, None, None])
+
+        torch.manual_seed(17)
+        velocity = torch.randn_like(actions) - actions
+        times = torch.rand(2, len(actions))
+        r, t = times.amin(0), times.amax(0)
+        z = actions + t[:, None, None] * velocity
+        boundary = field(z, t, t)
+        derivative = theta * (boundary + 2)
+        correction = (t - r)[:, None, None] * derivative.detach()
+        expected = F.mse_loss(field(z, r, t) + correction, velocity)
+
+        torch.manual_seed(17)
+        actual = mean_flow_loss(field, actions, 0.0, objective="imf")
+        torch.testing.assert_close(actual, expected)
+        torch.testing.assert_close(torch.autograd.grad(actual, theta)[0],
+                                   torch.autograd.grad(expected, theta)[0])
+
     def test_analytic_target_and_stopped_gradient(self):
         actions = torch.arange(12).reshape(2, 3, 2).float()
         for diagonal_fraction in (0.0, 1.0):

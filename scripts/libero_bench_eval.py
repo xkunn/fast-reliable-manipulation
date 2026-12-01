@@ -134,6 +134,7 @@ def eval_libero(config) -> None:
         num_tasks_in_suite,
         int(cfg.eval.num_trials_per_task),
         resume_episodes=resume_episodes,
+        initial_state_indices=getattr(cfg.eval, "initial_state_indices", None),
     )
 
     logger.info(

@@ -1,0 +1,4 @@
+question: Does iMF improve LIBERO-Long success over MF at the same one-call inference budget?
+parameter: model.mean_flow_objective
+control:   {name: mf,  value: mf}
+candidate: {name: imf, value: imf}

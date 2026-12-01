@@ -1585,6 +1585,7 @@ def train(config):
         scheduler_type=config['model']['scheduler_type'],
         mean_flow_diagonal_fraction=config['model'].get('mean_flow_diagonal_fraction', 0.5),
         mean_flow_weight_power=config['model'].get('mean_flow_weight_power', 0.0),
+        mean_flow_objective=config['model'].get('mean_flow_objective', 'mf'),
         diffusion_loss_domain=config['model'].get('diffusion_loss_domain', 'noise'),
         condition_type=config['model'].get('condition_type', 'loose'),
         policy_hidden_size=config['model']['policy_hidden_size'],
@@ -1658,10 +1659,18 @@ def train(config):
                 state_dict,
                 logger=logger if global_rank == 0 else None,
             )
+        scratch_head = mean_flow and config['train'].get('scratch_action_head', False)
+        if scratch_head:
+            state_dict = {key: value for key, value in state_dict.items() if not key.startswith("action_head.")}
         missing, unexpected = model.load_state_dict(state_dict, strict=False)
         del state_dict
-        if mean_flow and (unexpected or set(missing) - {"action_head.t_embedder.interval_proj.weight"}):
-            raise ValueError(f"Incompatible MeanFlow warm start: missing={missing}, unexpected={unexpected}")
+        if mean_flow:
+            allowed_missing = ({"action_head." + key for key in model.action_head.state_dict()} if scratch_head
+                               else {"action_head.t_embedder.interval_proj.weight"})
+            if unexpected or set(missing) - allowed_missing:
+                raise ValueError(f"Incompatible MeanFlow initialization: missing={missing}, unexpected={unexpected}")
+            if global_rank == 0:
+                logger.info("MeanFlow objective=%s scratch_action_head=%s", model.mean_flow_objective, scratch_head)
         if global_rank == 0:
             if checkpoint_info["type"] == "deepspeed":
                 logger.info(
