@@ -1,6 +1,8 @@
-# High-Performance Manipulation Policies
+# Fast and Reliable Robot Manipulation
 
-Train and evaluate robot manipulation policies for high task success and low inference latency in simulation. The LIBERO baseline is the released VLANeXt-B-Long policy with a MeanFlow action head. It freezes the vision-language backbone and fine-tunes the action head for 2,000 updates to produce eight actions in one call.
+Train and evaluate robot manipulation policies in simulation. Compare task success, robustness, and inference latency.
+
+The LIBERO baseline is the released VLANeXt-B-Long policy with a MeanFlow action head. It freezes the vision-language backbone and fine-tunes the action head for 2,000 updates to produce eight actions in one call.
 
 ## Results on LIBERO-Long
 
