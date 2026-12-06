@@ -15,6 +15,8 @@ The LIBERO baseline is the released VLANeXt-B-Long policy with a MeanFlow action
 | Released VLANeXt-B-Long | 5 | 470/500 | 2,026/2,519 | 178.2 / 207.1 ms |
 | MeanFlow | 1 | 471/500 | 1,981/2,519 | 99.1 / 108.7 ms |
 
+On the same 2,519 LIBERO-Plus Long variants, one-step MeanFlow solved 1,981 (78.64%) and one-step Euler on the released VLANeXt-B-Long checkpoint solved 1,964 (77.97%). MeanFlow solved 17 more variants at one action-head call per chunk (+0.67 percentage points, 95% task-bootstrap interval -1.41 to +2.93).
+
 These are the fork's audited results. Standard Long uses the same 50 initial states for each of ten tasks. Plus Long uses one start per official perturbation variant. The timing runs from raw observation to eight actions at batch size one, with simulator stepping and rendering outside the timer. Each policy had 20 warmup and 100 timed calls. [Paired standard results](reference/libero-long.json) · [Paired perturbation results](reference/libero-plus-long.json) · [Timing report](reference/h20-latency.json)
 
 **Latest experiment.** Warm-starting iMF from the MeanFlow baseline gave 470/500 on LIBERO-Long. The 300-update checkpoint won selection over the 600-update checkpoint. On the 400 starts outside selection, it scored 377/400 against the parent's 378/400. MeanFlow remains the default. [Warm-start recipe](config/libero_long_imf_warm.yaml) · [Paired results and latency](reference/libero-long-imf-warm.json)
