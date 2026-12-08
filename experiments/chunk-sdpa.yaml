@@ -1,0 +1,23 @@
+data:
+  augmentation:
+    center_crop: true
+    center_crop_ratio: 0.9
+model:
+  lmm_path: ./checkpoints/Qwen3-VL-2B-Instruct
+  diffusion_steps: 1
+  scheduler_type: mean_flow
+  expert_sdpa: true
+project:
+  use_wandb: false
+eval:
+  finetuned_checkpoint: ./checkpoints/meanflow-long-2000.pt
+  task_suite_name: libero_10
+  num_steps_wait: 10
+  num_steps_execute: 8
+  num_parallel_envs: 10
+  num_trials_per_task: 2
+  initial_state_indices: [7, 32]
+  seed: 42
+  image_size: 256
+  resume_episodes: 0
+  resume_successes: 0

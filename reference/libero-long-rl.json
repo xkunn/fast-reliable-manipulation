@@ -1,0 +1,266 @@
+{
+  "training": {
+    "base": "One-step supervised MeanFlow at update 2000",
+    "seed": 72137,
+    "episodes_per_round": [
+      80,
+      80
+    ],
+    "accepted_updates": {
+      "ppo": [
+        8,
+        8
+      ],
+      "grpo": [
+        8,
+        8
+      ]
+    },
+    "checkpoint_sha256": {
+      "ppo": "885549734e74b9032812b41bedff5c83a5e1cc2bc29abb6a50bf9020746374e4",
+      "grpo": "b36d0f16d06a64554b1c997d6cdf53ce1f321b57305cad6b636b5282dcb65548"
+    }
+  },
+  "evaluation": {
+    "seed": 42,
+    "parallel_envs": 32,
+    "settle_steps": 10,
+    "actions_per_chunk": 8,
+    "max_steps": 520,
+    "standard": "10 tasks with 50 official initial states each",
+    "intervals": "Paired percentile bootstrap over 10 base tasks, 20000 replicates, seed 42"
+  },
+  "standard": {
+    "overall": {
+      "trials": 500,
+      "scores": {
+        "released": {
+          "successes": 470,
+          "percent": 94.0
+        },
+        "meanflow": {
+          "successes": 471,
+          "percent": 94.2
+        },
+        "ppo": {
+          "successes": 473,
+          "percent": 94.6
+        },
+        "grpo": {
+          "successes": 474,
+          "percent": 94.8
+        }
+      },
+      "paired": {
+        "meanflow_vs_released": {
+          "gained": 23,
+          "lost": 22,
+          "difference_pp": 0.2,
+          "task_bootstrap_95_pp": [
+            -2.8,
+            3.6
+          ]
+        },
+        "ppo_vs_released": {
+          "gained": 24,
+          "lost": 21,
+          "difference_pp": 0.6,
+          "task_bootstrap_95_pp": [
+            -2.8,
+            4.8
+          ]
+        },
+        "grpo_vs_released": {
+          "gained": 21,
+          "lost": 17,
+          "difference_pp": 0.8,
+          "task_bootstrap_95_pp": [
+            -1.2,
+            2.8
+          ]
+        },
+        "ppo_vs_meanflow": {
+          "gained": 21,
+          "lost": 19,
+          "difference_pp": 0.4,
+          "task_bootstrap_95_pp": [
+            -1.6,
+            2.2
+          ]
+        },
+        "grpo_vs_meanflow": {
+          "gained": 20,
+          "lost": 17,
+          "difference_pp": 0.6,
+          "task_bootstrap_95_pp": [
+            -2.0,
+            3.2
+          ]
+        },
+        "grpo_vs_ppo": {
+          "gained": 21,
+          "lost": 20,
+          "difference_pp": 0.2,
+          "task_bootstrap_95_pp": [
+            -2.8,
+            3.0
+          ]
+        }
+      }
+    },
+    "seen_nominal_training_start": {
+      "trials": 20,
+      "scores": {
+        "released": {
+          "successes": 19,
+          "percent": 95.0
+        },
+        "meanflow": {
+          "successes": 19,
+          "percent": 95.0
+        },
+        "ppo": {
+          "successes": 20,
+          "percent": 100.0
+        },
+        "grpo": {
+          "successes": 20,
+          "percent": 100.0
+        }
+      },
+      "paired": {
+        "meanflow_vs_released": {
+          "gained": 1,
+          "lost": 1,
+          "difference_pp": 0.0,
+          "task_bootstrap_95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "ppo_vs_released": {
+          "gained": 1,
+          "lost": 0,
+          "difference_pp": 5.0,
+          "task_bootstrap_95_pp": [
+            0.0,
+            15.0
+          ]
+        },
+        "grpo_vs_released": {
+          "gained": 1,
+          "lost": 0,
+          "difference_pp": 5.0,
+          "task_bootstrap_95_pp": [
+            0.0,
+            15.0
+          ]
+        },
+        "ppo_vs_meanflow": {
+          "gained": 1,
+          "lost": 0,
+          "difference_pp": 5.0,
+          "task_bootstrap_95_pp": [
+            0.0,
+            15.0
+          ]
+        },
+        "grpo_vs_meanflow": {
+          "gained": 1,
+          "lost": 0,
+          "difference_pp": 5.0,
+          "task_bootstrap_95_pp": [
+            0.0,
+            15.0
+          ]
+        },
+        "grpo_vs_ppo": {
+          "gained": 0,
+          "lost": 0,
+          "difference_pp": 0.0,
+          "task_bootstrap_95_pp": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "unseen_nominal_training_start": {
+      "trials": 480,
+      "scores": {
+        "released": {
+          "successes": 451,
+          "percent": 93.958
+        },
+        "meanflow": {
+          "successes": 452,
+          "percent": 94.167
+        },
+        "ppo": {
+          "successes": 453,
+          "percent": 94.375
+        },
+        "grpo": {
+          "successes": 454,
+          "percent": 94.583
+        }
+      },
+      "paired": {
+        "meanflow_vs_released": {
+          "gained": 22,
+          "lost": 21,
+          "difference_pp": 0.208,
+          "task_bootstrap_95_pp": [
+            -2.917,
+            3.75
+          ]
+        },
+        "ppo_vs_released": {
+          "gained": 23,
+          "lost": 21,
+          "difference_pp": 0.417,
+          "task_bootstrap_95_pp": [
+            -2.917,
+            4.375
+          ]
+        },
+        "grpo_vs_released": {
+          "gained": 20,
+          "lost": 17,
+          "difference_pp": 0.625,
+          "task_bootstrap_95_pp": [
+            -1.25,
+            2.5
+          ]
+        },
+        "ppo_vs_meanflow": {
+          "gained": 20,
+          "lost": 19,
+          "difference_pp": 0.208,
+          "task_bootstrap_95_pp": [
+            -1.667,
+            1.875
+          ]
+        },
+        "grpo_vs_meanflow": {
+          "gained": 19,
+          "lost": 17,
+          "difference_pp": 0.417,
+          "task_bootstrap_95_pp": [
+            -2.5,
+            3.333
+          ]
+        },
+        "grpo_vs_ppo": {
+          "gained": 21,
+          "lost": 20,
+          "difference_pp": 0.208,
+          "task_bootstrap_95_pp": [
+            -2.917,
+            3.125
+          ]
+        }
+      }
+    }
+  }
+}

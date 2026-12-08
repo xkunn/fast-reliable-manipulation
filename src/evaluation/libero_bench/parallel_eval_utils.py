@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
+from src.evaluation.libero_bench.chunk_ensemble import PoseChunkEnsemble
 from src.evaluation.libero_bench.libero_utils import (
     get_libero_dummy_action,
     get_libero_image,
@@ -192,6 +193,7 @@ def rollout_episode_batch(
     num_steps_wait = int(cfg.eval.num_steps_wait)
     num_steps_execute = int(getattr(cfg.eval, "num_steps_execute", 1))
     num_envs = len(specs)
+    ensemble_pose = getattr(cfg.eval, "ensemble_overlapping_poses", False)
     history_action_pad = _get_normalized_zero_action(
         action_min,
         action_max,
@@ -211,6 +213,7 @@ def rollout_episode_batch(
             "action_history": [],
             "history_action_pad": history_action_pad,
             "action_buffer": [],
+            "ensemble": PoseChunkEnsemble() if ensemble_pose else None,
         }
         for _ in specs
     ]
@@ -281,7 +284,10 @@ def rollout_episode_batch(
                 for batch_idx, env_id in enumerate(action_request_ids):
                     chunk = raw_chunks[batch_idx]
                     steps_to_exec = min(num_steps_execute, len(chunk))
-                    states[env_id]["action_buffer"] = list(chunk[:steps_to_exec])
+                    plan = chunk[:steps_to_exec]
+                    if ensemble_pose:
+                        plan = states[env_id]["ensemble"].update(chunk, steps_to_exec)
+                    states[env_id]["action_buffer"] = list(plan)
 
             step_ids = [
                 idx for idx in live_ids

@@ -16,10 +16,10 @@ from src.evaluation.libero_bench.parallel_eval_utils import build_episode_specs,
 from src.evaluation.libero_bench.robot_utils import get_model, get_action, set_seed_everywhere
 
 
-def capture_inputs():
+def capture_inputs(start=0):
     suite = benchmark.get_benchmark_dict()['libero_10']()
     samples = []
-    for spec in build_episode_specs(suite, 10, 1):
+    for spec in build_episode_specs(suite, 10, 1, initial_state_indices=[start]):
         env, label = get_libero_env(spec.task, 'vlanext')
         try:
             env.reset()
@@ -32,7 +32,7 @@ def capture_inputs():
     return samples
 
 
-def request(raw, label, cfg, model):
+def request(raw, label, cfg, model, *, return_chunk=False):
     state = {k: [] for k in ('replay_images', 'image_history', 'image_history_wrist',
                               'state_history', 'action_history')}
     state['history_action_pad'] = np.zeros(7, dtype=np.float32)
@@ -44,8 +44,9 @@ def request(raw, label, cfg, model):
     torch.cuda.synchronize()
     end = time.perf_counter_ns()
     assert chunk.shape == (1, 8, 7) and np.isfinite(chunk).all()
-    return {'raw_observation_to_chunk_ms': (end - start) / 1e6,
-            'policy_call_ms': (end - prepared) / 1e6}
+    times = {'raw_observation_to_chunk_ms': (end - start) / 1e6,
+             'policy_call_ms': (end - prepared) / 1e6}
+    return (times, chunk) if return_chunk else times
 
 
 def summarize(rows):
@@ -57,6 +58,7 @@ def summarize(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--meanflow-checkpoint", type=Path, help="Override the trained checkpoint path")
+    parser.add_argument("--one-step-euler-checkpoint", type=Path, help="Time this flow-matching checkpoint with one Euler step")
     parser.add_argument("--output", type=Path, default=Path("outputs/latency.json"))
     args = parser.parse_args()
     set_seed_everywhere(42)
@@ -69,6 +71,9 @@ def main():
         cfg = SimpleNamespace(model=SimpleNamespace(**cfg['model']), eval=SimpleNamespace(**cfg['eval']))
         if name == "meanflow" and args.meanflow_checkpoint:
             cfg.eval.finetuned_checkpoint = str(args.meanflow_checkpoint)
+        if name == "flow_matching" and args.one_step_euler_checkpoint:
+            cfg.eval.finetuned_checkpoint = str(args.one_step_euler_checkpoint)
+            cfg.model.diffusion_steps = 1
         models[name] = (cfg, get_model(cfg))
     names = list(models)
     rows = {name: [] for name in names}
@@ -114,6 +119,8 @@ def main():
               'timed_calls_per_policy_per_metric': 100, 'warmup_wall_calls_per_policy': 20,
               'precision': 'evaluation BF16 autocast', 'simulator_stepping_and_rendering_timed': False,
               'policies': {n: {'eval_config': str(configs[n]),
+                               'checkpoint': models[n][0].eval.finetuned_checkpoint,
+                               'head_calls': models[n][0].model.diffusion_steps,
                                **summarize(rows[n]), **summarize(head_rows[n])} for n in names}}
     path = args.output
     path.parent.mkdir(parents=True, exist_ok=True)

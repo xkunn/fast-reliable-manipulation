@@ -5,6 +5,8 @@ import numpy as np
 from PIL import Image
 from transformers import AutoProcessor, AutoTokenizer, SiglipImageProcessor
 from src.models.VLANeXt import VLANeXt, LlamaProcessorWrapper
+from src.models.modules.policies import ActionDiffusionTransformerMoE
+from src.models.modules.mean_flow import new_readout_delta
 from src.datasets.language_action import format_language_action_prompt, normalize_language_action_format
 
 def _get_checkpoint_path(cfg) -> str:
@@ -184,6 +186,37 @@ def get_vla(cfg):
         print("Checkpoint trained in fp32/autocast; keeping model in fp32 and using autocast at eval.")
 
     model.eval()
+    rl_checkpoint = getattr(cfg.eval, "meanflow_rl_checkpoint", None)
+    if rl_checkpoint:
+        if scheduler_type != "mean_flow" or num_inference_timesteps != 1:
+            raise ValueError("The RL readout requires a one-step MeanFlow policy")
+        update = torch.load(rl_checkpoint, map_location="cpu", weights_only=True)
+        if Path(update["base_checkpoint"]).resolve() != Path(checkpoint_path).resolve():
+            raise ValueError("The RL checkpoint was trained on a different base checkpoint")
+        readout = model.action_head.final_layer.linear
+        fmt = update["policy"].get("readout_format", "absolute")
+        if fmt == "fp32_delta":
+            # Loading frozen weights must preserve the benchmark's flow-noise stream.
+            devices = [device] if device.type == "cuda" else []
+            with torch.random.fork_rng(devices=devices):
+                model.meanflow_rl_delta = new_readout_delta(readout)
+            readout = model.meanflow_rl_delta
+        elif fmt != "absolute":
+            raise ValueError(f"Unknown readout format {fmt}")
+        readout.load_state_dict(update["policy"]["readout"])
+    skip_blocks = getattr(cfg.model, "expert_skip_blocks", [])
+    if skip_blocks:
+        head = model.action_head
+        if not isinstance(head, ActionDiffusionTransformerMoE):
+            raise ValueError("expert_skip_blocks requires a MoE action expert")
+        if any(type(i) is not int or not 0 <= i < len(head.blocks) for i in skip_blocks):
+            raise ValueError("expert_skip_blocks contains an invalid zero-based block index")
+        head.eval_skip_blocks = frozenset(skip_blocks)
+    if getattr(cfg.model, "expert_sdpa", False):
+        if not isinstance(model.action_head, ActionDiffusionTransformerMoE) or model.action_head.policy_pos_embed != "absolute":
+            raise ValueError("expert_sdpa requires an absolute-position MoE action expert")
+        for block in model.action_head.blocks:
+            block.use_sdpa = True
 
     model.train_config = train_config
     model.trained_with_deepspeed = trained_with_deepspeed
@@ -208,7 +241,7 @@ def get_processor(cfg):
 
     return AutoProcessor.from_pretrained(lmm_path, trust_remote_code=True)
 
-def get_vla_action(cfg, model, processor, obs, task_label):
+def get_vla_action(cfg, model, processor, obs, task_label, *, initial_action_noise=None, return_policy_inputs=False):
     data_cfg = model.train_config["data"]
     model_cfg = model.train_config["model"]
     input_modality = data_cfg.get("input_modality", "image")
@@ -323,6 +356,9 @@ def get_vla_action(cfg, model, processor, obs, task_label):
     else:
         autocast_ctx = torch.autocast(device_type="cuda", dtype=torch.bfloat16)
 
+    if return_policy_inputs and (is_wan or generate_language_action):
+        raise ValueError("Returning policy inputs requires a direct action policy with tokenized inputs")
+
     if is_wan:
         wan_prompt_template = model_cfg.get(
             "wan_prompt_template",
@@ -436,10 +472,16 @@ def get_vla_action(cfg, model, processor, obs, task_label):
     valid_keys = {"input_ids", "attention_mask", "pixel_values", "pixel_values_videos", "image_grid_thw", "video_grid_thw", "mm_token_type_ids", "token_type_ids", "prompt_texts", "current_images"}
     inputs = {k: v.to(device) for k, v in inputs.items() if k in valid_keys}
 
+    if initial_action_noise is not None:
+        inputs["initial_action_noise"] = initial_action_noise
+
     if "pixel_values" in inputs:
         inputs["pixel_values"] = inputs["pixel_values"].to(torch.bfloat16)
     if "pixel_values_videos" in inputs:
         inputs["pixel_values_videos"] = inputs["pixel_values_videos"].to(torch.bfloat16)
+
+    if return_policy_inputs:
+        return dict(inputs, proprioception=proprioception, history_actions=history_actions)
 
     with torch.no_grad(), autocast_ctx:
         action_pred = model.predict_action(
