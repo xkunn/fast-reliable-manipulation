@@ -108,11 +108,11 @@ export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl TOKENIZERS_PARALLELISM=false
 export OMP_NUM_THREADS=2 TF_NUM_INTRAOP_THREADS=2 TF_NUM_INTEROP_THREADS=2
 out=$(mktemp -d outputs/research-repeat-XXXXXX)
 for arm in baseline recede ensemble; do
-  python -m scripts.screen_chunk_policy "experiments/chunk-$arm.yaml" --output "$out/$arm.json"
+  python -m scripts.screen_chunk_policy "$arm" --output "$out/$arm.json"
 done
 python -m scripts.screen_expert_blocks --output "$out/architecture.json"
 for arm in sdpa prune parent5 parent1; do
-  python -m scripts.screen_chunk_policy "experiments/chunk-$arm.yaml" --output "$out/$arm.json"
+  python -m scripts.screen_chunk_policy "$arm" --output "$out/$arm.json"
 done
 python -m scripts.prepare_shortcut_pilot --directory "$out"
 for arm in mf endpoint_shortcut; do
@@ -120,7 +120,7 @@ for arm in mf endpoint_shortcut; do
   python -m scripts.screen_chunk_policy "$out/$arm/eval.yaml" --output "$out/$arm.json"
 done
 for arm in baseline prune parent1; do
-  python -m scripts.screen_chunk_policy "experiments/chunk-$arm.yaml" --starts 4 16 28 41 --output "$out/${arm}_holdout.json"
+  python -m scripts.screen_chunk_policy "$arm" --starts 4 16 28 41 --output "$out/${arm}_holdout.json"
 done
 python -m scripts.summarize_research_screen "$out" --output "$out/results.json"
 python -m unittest discover -s tests -v

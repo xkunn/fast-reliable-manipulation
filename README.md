@@ -41,6 +41,8 @@ On standard LIBERO-Long, PPO reached **94.6%** and GRPO **94.8%**, compared with
 
 On the 480 starts outside RL training, MeanFlow solved 452, PPO solved 453, and GRPO solved 454. Both intervals span zero when resampling the ten tasks. These results cover one training seed. [Paired RL results](reference/libero-long-rl.json) · [Training protocol](experiments/meanflow-grpo.md)
 
+Run the paired PPO and GRPO experiment with `bash scripts/run_meanflow_rl.sh paired`. Use `bash scripts/run_meanflow_rl.sh --help` to see the other workflows.
+
 ## Where work belongs
 
 Use this repo for new experiments. The [VLANeXt fork](https://github.com/xkunn/VLANeXt) records the original MeanFlow implementation. The local tag `baseline-v1` identifies the starting code for this repo.
@@ -133,7 +135,7 @@ python -m scripts.libero_bench_eval --config config/libero_long_imf_eval.yaml
 
 - **RL fine-tuning.** Start a separate trainer from the supervised MeanFlow checkpoint. The action field and sampler are in [mean_flow.py](src/models/modules/mean_flow.py). The existing [rollout loop](src/evaluation/libero_bench/parallel_eval_utils.py) shows how actions are executed and how episode success is recorded. An RL collector will also need transitions and the training signals required by its chosen algorithm.
 - **VLA variants.** [VLANeXt.py](src/models/VLANeXt.py) connects backbone features to the action head. Add a separately named training and evaluation config for each variant and record its checkpoint, action horizon, success counts and observation-to-chunk latency. A different backbone needs a compatible checkpoint and head dimensions. The optional Wan adapter imports the upstream `wan` package. To try that architecture, add `src/models/Wan2.2` from the pinned VLANeXt checkout to your `PYTHONPATH`.
-- **One-step control.** Use the [one-step parent recipe](experiments/chunk-parent1.yaml) to evaluate the released flow checkpoint with a single Euler step. The [five-step recipe](experiments/chunk-parent5.yaml) runs the same checkpoint on the same starts.
+- **One-step control.** The `parent1` and `parent5` presets evaluate the same released checkpoint on the same starts using one or five Euler steps. [Chunk-policy recipes](experiments/chunk-policies.yaml)
 
 ## Provenance and license
 

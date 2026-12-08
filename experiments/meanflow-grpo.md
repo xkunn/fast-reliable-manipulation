@@ -30,7 +30,7 @@ On all 500 official initial states, supervised MeanFlow solved 471 episodes, PPO
 From the repository root, run the following commands with the installed model and simulator environments.
 
 ```bash
-bash scripts/run_meanflow_grpo.sh
+bash scripts/run_meanflow_rl.sh paired
 bash scripts/run_meanflow_python.sh standard -m scripts.meanflow_grpo_released_baseline
 bash scripts/run_meanflow_python.sh plus -m pytest -q tests
 ```

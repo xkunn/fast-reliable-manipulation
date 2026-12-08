@@ -5,9 +5,9 @@ import logging
 from pathlib import Path
 from types import SimpleNamespace
 
-import yaml
 from libero.libero import benchmark
 
+from scripts.chunk_recipes import load_recipe
 from src.datasets.libero_act import get_libero_action_stats
 from src.evaluation.libero_bench import parallel_eval_utils as rollout
 from src.evaluation.libero_bench.robot_utils import get_model, set_seed_everywhere
@@ -21,13 +21,13 @@ class ScreenLogger(logging.LoggerAdapter):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("config", type=Path)
+    parser.add_argument("config", help="Named chunk preset or path to an evaluation YAML file")
     parser.add_argument("--starts", nargs="+", type=int, help="Override the recipe's official start indices")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     if args.output.exists():
         parser.error(f"Result already exists: {args.output}")
-    raw = yaml.safe_load(args.config.read_text())
+    raw = load_recipe(args.config)
     starts = args.starts if args.starts is not None else raw["eval"].get("initial_state_indices", [7, 32])
     if len(set(starts)) != len(starts) or not starts:
         parser.error("Specify distinct official starts")

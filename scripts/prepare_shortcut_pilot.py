@@ -4,6 +4,8 @@ from pathlib import Path
 
 import yaml
 
+from scripts.chunk_recipes import load_recipe
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -17,7 +19,7 @@ def main():
         train["data"].update(max_steps=128, batch_size=8)
         train["train"].update(gradient_accumulation_steps=1, warmup_steps=8)
         train["model"]["mean_flow_objective"] = objective
-        evaluate = yaml.safe_load(Path("experiments/chunk-baseline.yaml").read_text())
+        evaluate = load_recipe("baseline")
         evaluate["eval"]["finetuned_checkpoint"] = str(output / "checkpoint_final.pt")
         for filename, config in (("train.yaml", train), ("eval.yaml", evaluate)):
             path = output / filename

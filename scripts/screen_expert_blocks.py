@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 import torch.nn.functional as F
-import yaml
 
+from scripts.chunk_recipes import load_recipe
 from scripts.benchmark_latency import capture_inputs, request, summarize
 from src.evaluation.libero_bench.robot_utils import get_model, set_seed_everywhere
 
@@ -36,12 +36,12 @@ def calibrate(cfg, model):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path("experiments/chunk-baseline.yaml"))
+    parser.add_argument("--config", default="baseline", help="Named chunk preset or evaluation YAML file")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error(f"Result already exists: {args.output}")
-    config = yaml.safe_load(args.config.read_text())
+    config = load_recipe(args.config)
     cfg = SimpleNamespace(model=SimpleNamespace(**config["model"]), eval=SimpleNamespace(**config["eval"]))
     set_seed_everywhere(42)
     model = get_model(cfg)
