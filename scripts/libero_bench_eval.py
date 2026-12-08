@@ -24,6 +24,7 @@ from src.datasets.libero_act import (
 )
 from src.evaluation.libero_bench.parallel_eval_utils import (
     build_episode_specs,
+    get_libero_max_steps,
     chunked,
     rollout_episode_batch,
 )
@@ -153,6 +154,8 @@ def eval_libero(config) -> None:
     )
 
     progress = tqdm.tqdm(total=len(specs), disable=not os.isatty(2))
+    rl_evaluation = bool(getattr(cfg.eval, "meanflow_rl_checkpoint", None))
+    max_steps = get_libero_max_steps(cfg.eval.task_suite_name)
     for batch_specs in chunked(specs, num_parallel_envs):
         results = rollout_episode_batch(
             cfg,
@@ -169,8 +172,11 @@ def eval_libero(config) -> None:
             logger,
         )
 
-        for result in results:
-            spec = result.spec
+        for spec, result in zip(batch_specs, results, strict=True):
+            if rl_evaluation and (
+                result.spec is not spec or (not result.success and result.rollout_steps != max_steps)
+            ):
+                raise RuntimeError(f"Incomplete RL evaluation at episode {spec.global_episode_id}")
             task_stat = task_stats[spec.task_id]
             task_stat["episodes"] += 1
             total_episodes += 1
@@ -184,7 +190,7 @@ def eval_libero(config) -> None:
                 completed_since_resume,
                 remaining_episodes,
             )
-            video_path = save_rollout_video(
+            video_path = None if rl_evaluation else save_rollout_video(
                 result.replay_images,
                 spec.global_episode_id,
                 success=result.success,
@@ -280,6 +286,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=str, default="config/libero_long_mean_flow_eval.yaml", help="Path to config yaml")
     parser.add_argument("--checkpoint", help="Override eval.finetuned_checkpoint")
+    parser.add_argument("--rl-checkpoint", help="One-step MeanFlow RL readout checkpoint")
     args = parser.parse_args()
 
     with open(args.config, "r") as f:
@@ -287,4 +294,8 @@ if __name__ == "__main__":
 
     if args.checkpoint:
         config["eval"]["finetuned_checkpoint"] = args.checkpoint
+    if args.rl_checkpoint:
+        config["eval"]["meanflow_rl_checkpoint"] = args.rl_checkpoint
+        output = Path(config["eval"].get("output_dir", Path(config["eval"]["finetuned_checkpoint"]).parent))
+        config["eval"]["output_dir"] = str(output / Path(args.rl_checkpoint).stem)
     eval_libero(config)

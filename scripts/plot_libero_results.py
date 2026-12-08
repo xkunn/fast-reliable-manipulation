@@ -38,7 +38,7 @@ def panel(ax, groups, values, ticks, ceiling, fmt):
 
 
 def main():
-    standard = read_report("libero-long-rl.json")["standard"]["overall"]
+    standard = read_report("libero-long.json")
     plus = read_report("libero-plus-long.json")["overall"]
     timing = read_report("h20-latency.json")
     latency = []
@@ -46,7 +46,9 @@ def main():
         ms = timing["policies"][policy]["raw_observation_to_chunk_ms"]
         latency.append((ms["p50_ms"], ms["p95_ms"]))
     success = [
-        [standard["scores"][policy]["percent"] for policy, _, _ in POLICIES],
+        [standard["baseline"]["success_percent"], standard["success_percent"],
+         standard["rl_finetuning"]["scores"]["ppo"]["percent"],
+         standard["rl_finetuning"]["scores"]["grpo"]["percent"]],
         [plus["flow_matching_percent"], plus["meanflow_percent"]],
     ]
 

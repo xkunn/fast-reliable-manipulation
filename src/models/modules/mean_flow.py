@@ -24,45 +24,27 @@ def mean_flow_loss(field, actions, diagonal_fraction, weight_power=0.0, return_m
     velocity = noise - actions
     noisy_actions = actions + t[:, None, None] * velocity
 
-    if objective == "endpoint_shortcut":
-        # The local examples use FM supervision. A shortcut example spans [0, 1]
-        # and learns the endpoint of two stopped, instantaneous Euler steps.
-        ones = torch.ones_like(t)
-        half = ones * 0.5
-        with torch.no_grad():
-            first = field(noise, ones, ones).float()
-            if execution_mask is not None:
-                first = first.masked_fill(~execution_mask[:, :, None], 0.0)
-            middle = field(noise - 0.5 * first, half, half).float()
-            teacher = 0.5 * (first + middle)
-        local = diagonal[:, None, None]
-        pred = field(torch.where(local, noisy_actions, noise),
-                     torch.where(diagonal, r, torch.zeros_like(r)),
-                     torch.where(diagonal, t, ones))
-        target = torch.where(local, velocity, teacher).detach()
-        correction = velocity - target
-    else:
-        # Differentiate in normalized time, including the head's timestep scaling.
-        # The math attention backend supports forward AD for RoPE policy heads.
-        with sdpa_kernel(SDPBackend.MATH):
-            if objective == "imf":
-                # iMF Algorithm 1 uses the boundary field as the instantaneous velocity.
-                # This pass supplies only the stopped JVP correction.
-                with torch.no_grad():
-                    tangent = field(noisy_actions, t, t).to(noisy_actions.dtype)
-                    if execution_mask is not None:
-                        tangent = tangent.masked_fill(~execution_mask[:, :, None], 0.0)
-            elif objective == "mf":
-                tangent = velocity
-            else:
-                raise ValueError(f"Unknown MeanFlow objective: {objective!r}")
-            pred, derivative = torch.func.jvp(
-                field, (noisy_actions, r, t), (tangent, torch.zeros_like(r), torch.ones_like(t))
-            )
-        correction = (t - r)[:, None, None] * derivative.detach().float()
-        # Reordering the iMF residual as pred - (velocity - correction) lets
-        # both objectives use exactly the same supervision and robust weighting.
-        target = (velocity - correction).detach()
+    # Differentiate in normalized time, including the head's timestep scaling.
+    # The math attention backend supports forward AD for RoPE policy heads.
+    with sdpa_kernel(SDPBackend.MATH):
+        if objective == "imf":
+            # iMF Algorithm 1 uses the boundary field as the instantaneous velocity.
+            # This pass supplies only the stopped JVP correction.
+            with torch.no_grad():
+                tangent = field(noisy_actions, t, t).to(noisy_actions.dtype)
+                if execution_mask is not None:
+                    tangent = tangent.masked_fill(~execution_mask[:, :, None], 0.0)
+        elif objective == "mf":
+            tangent = velocity
+        else:
+            raise ValueError(f"Unknown MeanFlow objective: {objective!r}")
+        pred, derivative = torch.func.jvp(
+            field, (noisy_actions, r, t), (tangent, torch.zeros_like(r), torch.ones_like(t))
+        )
+    correction = (t - r)[:, None, None] * derivative.detach().float()
+    # Reordering the iMF residual as pred - (velocity - correction) lets
+    # both objectives use exactly the same supervision and robust weighting.
+    target = (velocity - correction).detach()
     error = (pred.float() - target).square()
     if execution_mask is None:
         mse = error.flatten(1).mean(1)

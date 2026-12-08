@@ -5,7 +5,6 @@ import numpy as np
 from PIL import Image
 from transformers import AutoProcessor, AutoTokenizer, SiglipImageProcessor
 from src.models.VLANeXt import VLANeXt, LlamaProcessorWrapper
-from src.models.modules.policies import ActionDiffusionTransformerMoE
 from src.models.modules.mean_flow import new_readout_delta
 from src.datasets.language_action import format_language_action_prompt, normalize_language_action_format
 
@@ -204,20 +203,6 @@ def get_vla(cfg):
         elif fmt != "absolute":
             raise ValueError(f"Unknown readout format {fmt}")
         readout.load_state_dict(update["policy"]["readout"])
-    skip_blocks = getattr(cfg.model, "expert_skip_blocks", [])
-    if skip_blocks:
-        head = model.action_head
-        if not isinstance(head, ActionDiffusionTransformerMoE):
-            raise ValueError("expert_skip_blocks requires a MoE action expert")
-        if any(type(i) is not int or not 0 <= i < len(head.blocks) for i in skip_blocks):
-            raise ValueError("expert_skip_blocks contains an invalid zero-based block index")
-        head.eval_skip_blocks = frozenset(skip_blocks)
-    if getattr(cfg.model, "expert_sdpa", False):
-        if not isinstance(model.action_head, ActionDiffusionTransformerMoE) or model.action_head.policy_pos_embed != "absolute":
-            raise ValueError("expert_sdpa requires an absolute-position MoE action expert")
-        for block in model.action_head.blocks:
-            block.use_sdpa = True
-
     model.train_config = train_config
     model.trained_with_deepspeed = trained_with_deepspeed
 

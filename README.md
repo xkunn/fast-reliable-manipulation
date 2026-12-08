@@ -22,14 +22,6 @@ We freeze the vision-language backbone and fine-tune the MeanFlow action head fo
 
 These are the fork's audited results. Standard Long uses the same 50 initial states for each of ten tasks. Plus Long uses one start per official perturbation variant. The timing runs from raw observation to eight actions at batch size one, with simulator stepping and rendering outside the timer. Each policy had 20 warmup and 100 timed calls. [Paired standard results](reference/libero-long.json) · [Paired perturbation results](reference/libero-plus-long.json) · [Timing report](reference/h20-latency.json)
 
-On all 2,519 Plus Long variants, MeanFlow solved 173 that one-step Euler missed, and Euler solved 156 that MeanFlow missed. The observed difference was +0.675 percentage points for MeanFlow. Resampling the ten base tasks gave a 95% bootstrap interval from −1.41 to +2.93 points. Both evaluations used fixed checkpoints, the benchmark-provided instructions and initial-state index 0 for each variant. [One-step comparison by task and perturbation](reference/libero-plus-long-one-step.json)
-
-**Basket placement order.** On the same 50 LIBERO-Long starts, five-step VLANeXt put the alphabet soup in the basket first in all 45 successful episodes. One-step MeanFlow did the same in all 47 of its successes. The five-step reference exhibited only one placement order, so preservation of multiple strategies remains an open question. [Episode labels and frames from all 92 successful rollouts](reference/basket-order/README.md)
-
-**Warm-started iMF.** Initializing iMF from the MeanFlow baseline gave 470/500 on LIBERO-Long. The 300-update checkpoint won selection over the 600-update checkpoint. On the 400 starts outside selection, it scored 377/400 against the parent's 378/400. MeanFlow remains the default. [Warm-start recipe](config/libero_long_imf_warm.yaml) · [Paired results and latency](reference/libero-long-imf-warm.json)
-
-**One-step decoding and action-expert experiments.** On 40 additional paired LIBERO-Long episodes, the released checkpoint with one Euler step solved 37, trained MeanFlow solved 38, and bypassing four MeanFlow expert blocks solved 36. A SnapFlow-inspired training objective and ACT-style temporal ensembling are available as opt-in experiments. [Research log and reproduction commands](experiments/meanflow-research.md) · [Episode-level results and timing](reference/libero-long-literature-screen.json)
-
 ## Reinforcement learning on one-step MeanFlow
 
 On standard LIBERO-Long, PPO reached **94.6%** and GRPO **94.8%**, compared with **94.2%** for supervised MeanFlow and **94.0%** for released VLANeXt. Both RL arms started from the same MeanFlow checkpoint and trained for two rounds of 80 episodes. PPO compared each outcome with other rollouts of the same task. GRPO compared four attempts from the same initial state.
@@ -39,9 +31,22 @@ On standard LIBERO-Long, PPO reached **94.6%** and GRPO **94.8%**, compared with
 | MeanFlow + PPO | 473/500 | 21 / 19 | +0.4 (−1.6 to +2.2) |
 | MeanFlow + GRPO | 474/500 | 20 / 17 | +0.6 (−2.0 to +3.2) |
 
-On the 480 starts outside RL training, MeanFlow solved 452, PPO solved 453, and GRPO solved 454. Both intervals span zero when resampling the ten tasks. These results cover one training seed. [Paired RL results](reference/libero-long-rl.json) · [Training protocol](experiments/meanflow-grpo.md)
+On the 480 starts outside RL training, MeanFlow solved 452, PPO solved 453, and GRPO solved 454. Both intervals span zero when resampling the ten tasks. These results cover one training seed. [Paired RL results](reference/libero-long.json)
 
-Run the paired PPO and GRPO experiment with `bash scripts/run_meanflow_rl.sh paired`. Use `bash scripts/run_meanflow_rl.sh --help` to see the other workflows.
+### Reproduce the RL comparison
+
+Use the repository root as the working directory. Link `checkpoints/meanflow-long-2000.pt` to the supervised checkpoint and prepare the ten-task demonstration dataset described below. Training uses sibling LIBERO and LIBERO-Plus checkouts named `libero-simulator` and `libero-plus`, with their simulator dependencies installed and separate asset configurations. The commands assume those configurations are in `../.libero-config` and `../.libero-plus-config`.
+
+```bash
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
+PYTHONPATH=../libero-plus LIBERO_CONFIG_PATH=../.libero-plus-config python -m scripts.meanflow_rl
+
+for arm in ppo grpo; do
+  PYTHONPATH=../libero-simulator LIBERO_CONFIG_PATH=../.libero-config python -m scripts.libero_bench_eval \
+    --checkpoint checkpoints/meanflow-long-2000.pt \
+    --rl-checkpoint "outputs/reinflow-grpo/${arm}-round2.pt"
+done
+```
 
 ## Where work belongs
 
@@ -133,9 +138,8 @@ python -m scripts.libero_bench_eval --config config/libero_long_imf_eval.yaml
 
 ## Extend the baseline
 
-- **RL fine-tuning.** Start a separate trainer from the supervised MeanFlow checkpoint. The action field and sampler are in [mean_flow.py](src/models/modules/mean_flow.py). The existing [rollout loop](src/evaluation/libero_bench/parallel_eval_utils.py) shows how actions are executed and how episode success is recorded. An RL collector will also need transitions and the training signals required by its chosen algorithm.
 - **VLA variants.** [VLANeXt.py](src/models/VLANeXt.py) connects backbone features to the action head. Add a separately named training and evaluation config for each variant and record its checkpoint, action horizon, success counts and observation-to-chunk latency. A different backbone needs a compatible checkpoint and head dimensions. The optional Wan adapter imports the upstream `wan` package. To try that architecture, add `src/models/Wan2.2` from the pinned VLANeXt checkout to your `PYTHONPATH`.
-- **One-step control.** The `parent1` and `parent5` presets evaluate the same released checkpoint on the same starts using one or five Euler steps. [Chunk-policy recipes](experiments/chunk-policies.yaml)
+- **One-step control.** To test how much the MeanFlow training contributes, copy the released flow-matching evaluation config, set `model.diffusion_steps` to 1, and choose a distinct `eval.output_dir`. This uses the original checkpoint with a single Euler step.
 
 ## Provenance and license
 

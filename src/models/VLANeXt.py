@@ -266,8 +266,8 @@ class VLANeXt(nn.Module):
             if not 0 <= mean_flow_weight_power <= 1:
                 raise ValueError("mean_flow_weight_power must be in [0, 1].")
             self.mean_flow_weight_power = mean_flow_weight_power
-            if mean_flow_objective not in ("mf", "imf", "endpoint_shortcut"):
-                raise ValueError(f"Unknown mean_flow_objective: {mean_flow_objective!r}")
+            if mean_flow_objective not in ("mf", "imf"):
+                raise ValueError("mean_flow_objective must be 'mf' or 'imf'.")
             self.mean_flow_objective = mean_flow_objective
             self.mean_flow_diagonal_fraction = mean_flow_diagonal_fraction
         self.scheduler_type = scheduler_type

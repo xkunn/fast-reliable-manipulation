@@ -132,7 +132,6 @@ class MoEBlock(nn.Module):
     ):
         super().__init__()
         self.policy_pos_embed = _normalize_policy_pos_embed(policy_pos_embed)
-        self.use_sdpa = False
         self.norm1 = nn.LayerNorm(hidden_size, elementwise_affine=False, eps=1e-6)
         if self.policy_pos_embed == "rope":
             self.attn = RotaryMultiheadAttention(
@@ -183,8 +182,7 @@ class MoEBlock(nn.Module):
                 attn_mask=attn_mask,
             )
         else:
-            attn_out, _ = self.attn(query=x_norm, key=kv, value=kv, attn_mask=attn_mask,
-                                    need_weights=not self.use_sdpa)
+            attn_out, _ = self.attn(query=x_norm, key=kv, value=kv, attn_mask=attn_mask)
         
         x = x + gate_msa.unsqueeze(1) * attn_out
         x = x + gate_mlp.unsqueeze(1) * self.mlp(modulate(self.norm2(x), shift_mlp, scale_mlp))
@@ -319,7 +317,6 @@ class ActionDiffusionTransformerMoE(nn.Module):
     ):
         super().__init__()
         self.policy_pos_embed = _normalize_policy_pos_embed(policy_pos_embed)
-        self.eval_skip_blocks = frozenset()
         self.input_proj = nn.Linear(action_dim, hidden_size)
         self.t_embedder = TimestepEmbedder(hidden_size, condition_on_interval=condition_on_interval)
 
@@ -394,9 +391,7 @@ class ActionDiffusionTransformerMoE(nn.Module):
         if gen_hidden_states is not None:
             relevant_gen_states = gen_hidden_states[-len(self.blocks):]
 
-        for i, (block, vlm_state, gen_state) in enumerate(zip(self.blocks, relevant_vlm_states, relevant_gen_states)):
-            if not self.training and i in self.eval_skip_blocks:
-                continue
+        for block, vlm_state, gen_state in zip(self.blocks, relevant_vlm_states, relevant_gen_states):
             vlm_state = vlm_state.to(dtype=x.dtype)
             if gen_state is not None:
                 gen_state = gen_state.to(dtype=x.dtype)
