@@ -23,7 +23,7 @@ from src.models.modules.policies import (
     ActionClassificationTransformerMetaqueryAutoregressive,
     ActionClassificationTransformerMoEAutoregressive
 )
-from src.models.modules.mean_flow import mean_flow_loss, sample_mean_flow
+from src.models.modules.mean_flow import mean_flow_loss, sample_mean_flow, one_step_endpoint, readout_correction
 from src.models.modules.encoder import ActionTransformerProjector
 from src.models.modules.connector import ConnectorTransformer
 from src.models.modules.generator import DINOFeatureFlowGenerator, EmuTokenClassificationGenerator
@@ -1510,8 +1510,14 @@ class VLANeXt(nn.Module):
             gen_hidden_states=gen_hidden_states, vlm_position_ids=position_ids,
         )
 
-    def _mean_flow_velocity(self, head, z, r, t):
+    def _mean_flow_velocity(self, head, z, r, t, *, return_base_features=False):
         scale = self.num_train_timesteps
+        delta = getattr(self, "meanflow_rl_delta", None)
+        if return_base_features or delta is not None:
+            velocity, features = head(z, t * scale, interval=(t - r) * scale, return_readout_input=True)
+            if return_base_features:
+                return velocity, features
+            return velocity.float() + readout_correction(delta, features)
         return head(z, t * scale, interval=(t - r) * scale)
 
     def _forward_diffusion(self, input_ids, attention_mask, actions, proprioception, history_actions, proprio_attention_mask, pixel_values, pixel_values_videos, image_grid_thw, video_grid_thw, mm_token_type_ids=None, token_type_ids=None, language_action_labels=None, future_images=None, future_videos=None, prompt_texts=None, current_images=None, return_loss_components=False):
@@ -1805,7 +1811,7 @@ class VLANeXt(nn.Module):
     # -----------------------------------------------------------------------------
     # Generate actions in inference
     @torch.no_grad()
-    def predict_action(self, input_ids=None, attention_mask=None, proprioception=None, history_actions=None, proprio_attention_mask=None, pixel_values=None, pixel_values_videos=None, image_grid_thw=None, video_grid_thw=None, mm_token_type_ids=None, token_type_ids=None, return_image=False, image_max_new_tokens=None, generate_language_action=False, language_action_max_new_tokens=256, prompt_texts=None, current_images=None, return_video=False):
+    def predict_action(self, input_ids=None, attention_mask=None, proprioception=None, history_actions=None, proprio_attention_mask=None, pixel_values=None, pixel_values_videos=None, image_grid_thw=None, video_grid_thw=None, mm_token_type_ids=None, token_type_ids=None, return_image=False, image_max_new_tokens=None, generate_language_action=False, language_action_max_new_tokens=256, prompt_texts=None, current_images=None, return_video=False, initial_action_noise=None):
         if self.model_family == "wan":
             return self.predict_video_and_action(
                 prompt_texts=prompt_texts,
@@ -1933,10 +1939,23 @@ class VLANeXt(nn.Module):
             return pack_action(action)
 
         elif self.loss_type == "diffusion":
-            action = torch.randn(B, self.num_actions, self.action_dim, device=input_ids.device).to(self.lmm.dtype)
+            shape = (B, self.num_actions, self.action_dim)
+            if initial_action_noise is None:
+                initial_action_noise = torch.randn(*shape, device=input_ids.device)
+            elif tuple(initial_action_noise.shape) != shape:
+                raise ValueError(f"Expected initial action noise of shape {shape}")
+            action = initial_action_noise.to(device=input_ids.device, dtype=self.lmm.dtype)
             head = self._conditioned_diffusion_head(connector_out, hidden_states, policy_history, gen_hidden_states, vlm_position_ids)
             if self.scheduler_type == "mean_flow":
                 field = partial(self._mean_flow_velocity, head)
+                delta = getattr(self, "meanflow_rl_delta", None)
+                if delta is not None:
+                    if self.num_inference_timesteps != 1:
+                        raise ValueError("The RL residual was trained for one-step inference")
+                    t = torch.ones(B, device=action.device)
+                    velocity, features = field(action.float(), t*0, t, return_base_features=True)
+                    result = one_step_endpoint(action, velocity, self.lmm.dtype, delta, features)
+                    return (result, decoded_images) if return_image else result
                 return pack_action(sample_mean_flow(field, action, self.num_inference_timesteps))
             self.noise_scheduler.set_timesteps(self.num_inference_timesteps)
             

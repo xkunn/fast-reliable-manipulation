@@ -84,5 +84,77 @@
       "meanflow": 48,
       "baseline": 49
     }
-  ]
+  ],
+  "rl_finetuning": {
+    "training": {
+      "base": "One-step supervised MeanFlow at update 2000",
+      "seed": 72137,
+      "episodes_per_round": [
+        80,
+        80
+      ],
+      "accepted_updates": {
+        "ppo": [
+          8,
+          8
+        ],
+        "grpo": [
+          8,
+          8
+        ]
+      },
+      "checkpoint_sha256": {
+        "ppo": "885549734e74b9032812b41bedff5c83a5e1cc2bc29abb6a50bf9020746374e4",
+        "grpo": "b36d0f16d06a64554b1c997d6cdf53ce1f321b57305cad6b636b5282dcb65548"
+      }
+    },
+    "evaluation": {
+      "seed": 42,
+      "parallel_envs": 32,
+      "settle_steps": 10,
+      "actions_per_chunk": 8,
+      "max_steps": 520,
+      "standard": "10 tasks with 50 official initial states each",
+      "intervals": "Paired percentile bootstrap over 10 base tasks, 20000 replicates, seed 42"
+    },
+    "scores": {
+      "ppo": {
+        "successes": 473,
+        "percent": 94.6
+      },
+      "grpo": {
+        "successes": 474,
+        "percent": 94.8
+      }
+    },
+    "paired_vs_meanflow": {
+      "ppo": {
+        "gained": 21,
+        "lost": 19,
+        "difference_pp": 0.4,
+        "task_bootstrap_95_pp": [
+          -1.6,
+          2.2
+        ]
+      },
+      "grpo": {
+        "gained": 20,
+        "lost": 17,
+        "difference_pp": 0.6,
+        "task_bootstrap_95_pp": [
+          -2.0,
+          3.2
+        ]
+      }
+    },
+    "starts_outside_rl_training": {
+      "trials": 480,
+      "successes": {
+        "released": 451,
+        "meanflow": 452,
+        "ppo": 453,
+        "grpo": 454
+      }
+    }
+  }
 }

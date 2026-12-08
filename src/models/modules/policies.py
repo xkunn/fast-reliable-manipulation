@@ -198,10 +198,11 @@ class FinalLayer1D(nn.Module):
             nn.Linear(hidden_size, 2 * hidden_size, bias=True)
         )
 
-    def forward(self, x, c):
+    def forward(self, x, c, return_input=False):
         shift, scale = self.adaLN_modulation(c).chunk(2, dim=1)
         x = modulate(self.norm_final(x), shift, scale)
-        return self.linear(x)
+        output = self.linear(x)
+        return (output, x) if return_input else output
 
 
 # -----------------------------------------------------------------------------
@@ -367,6 +368,7 @@ class ActionDiffusionTransformerMoE(nn.Module):
         gen_hidden_states=None,
         vlm_position_ids=None,
         interval=None,
+        return_readout_input=False,
     ):
         _validate_rope_gen_states(self.policy_pos_embed, gen_hidden_states)
         noisy_action = noisy_action.to(dtype=self.input_proj.weight.dtype)
@@ -402,6 +404,10 @@ class ActionDiffusionTransformerMoE(nn.Module):
                 vlm_position_ids=vlm_position_ids,
             )
 
+        if return_readout_input:
+            velocity, features = self.final_layer(x, t, return_input=True)
+            n = noisy_action.shape[1]
+            return velocity[:, -n:], features[:, -n:]
         output = self.final_layer(x, t)
         
         if history_actions is not None:

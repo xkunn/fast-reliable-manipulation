@@ -1,25 +1,52 @@
 # Fast and Reliable Robot Manipulation
 
-Train and evaluate robot manipulation policies in simulation. Compare task success, robustness, and inference latency.
+We explore **high-performance, low-latency robotic manipulation policies**. Our goal is to solve long-horizon tasks reliably while reducing the time between observing a scene and producing the next actions.
 
-The LIBERO baseline is the released VLANeXt-B-Long policy with a MeanFlow action head. It freezes the vision-language backbone and fine-tunes the action head for 2,000 updates to produce eight actions in one call.
+We start from released VLANeXt-B-Long and use **one-step MeanFlow** to generate eight actions in a single call. On an NVIDIA H20, this cut median latency per action chunk by **44.4%**, from 178.2 ms to 99.1 ms. On the same 500 standard LIBERO-Long trials, success edged up from **94.0% to 94.2%**.
+
+We then use **reinforcement learning (RL)** to improve task success further. On standard LIBERO-Long, fine-tuning MeanFlow with PPO solved two additional trials (**94.6%**), and GRPO solved three (**94.8%**).
 
 ## Results on LIBERO-Long
 
-**One-step MeanFlow reduced median latency per eight-action chunk by 44.4% on an NVIDIA H20**, from 178.2 ms for released VLANeXt-B-Long to 99.1 ms. The two policies completed 470 and 471 of the same 500 LIBERO-Long trials, respectively. On LIBERO-Plus Long perturbations, MeanFlow scored 78.64% and VLANeXt scored 80.43%.
+We freeze the vision-language backbone and fine-tune the MeanFlow action head for 2,000 supervised updates. On LIBERO-Plus Long perturbations, MeanFlow scored 78.64% and released VLANeXt scored 80.43%.
 
-![MeanFlow lowered median and 95th-percentile latency. Task success was 94.2% versus 94.0% on standard Long and 78.6% versus 80.4% on Plus Long.](reference/libero-long-comparison.png)
+![Latency and task success. On LIBERO-Long, VLANeXt, MeanFlow, MeanFlow + PPO, and MeanFlow + GRPO scored 94.0%, 94.2%, 94.6%, and 94.8%. On LIBERO-Plus Long, VLANeXt and supervised MeanFlow scored 80.43% and 78.64%.](reference/libero-long-comparison.png)
 
 | Policy | Head calls | LIBERO-Long | LIBERO-Plus Long | H20 latency, median / p95 |
 | --- | ---: | ---: | ---: | ---: |
 | Released VLANeXt-B-Long | 5 | 470/500 | 2,026/2,519 | 178.2 / 207.1 ms |
+| Released VLANeXt-B-Long, one Euler step | 1 | — | 1,964/2,519 | — |
 | MeanFlow | 1 | 471/500 | 1,981/2,519 | 99.1 / 108.7 ms |
-
-On the same 2,519 LIBERO-Plus Long variants, one-step MeanFlow solved 1,981 (78.64%) and one-step Euler on the released VLANeXt-B-Long checkpoint solved 1,964 (77.97%). MeanFlow solved 17 more variants at one action-head call per chunk (+0.67 percentage points, 95% task-bootstrap interval -1.41 to +2.93).
+| MeanFlow + PPO | 1 | 473/500 | — | — |
+| MeanFlow + GRPO | 1 | 474/500 | — | — |
 
 These are the fork's audited results. Standard Long uses the same 50 initial states for each of ten tasks. Plus Long uses one start per official perturbation variant. The timing runs from raw observation to eight actions at batch size one, with simulator stepping and rendering outside the timer. Each policy had 20 warmup and 100 timed calls. [Paired standard results](reference/libero-long.json) · [Paired perturbation results](reference/libero-plus-long.json) · [Timing report](reference/h20-latency.json)
 
-**Latest experiment.** Warm-starting iMF from the MeanFlow baseline gave 470/500 on LIBERO-Long. The 300-update checkpoint won selection over the 600-update checkpoint. On the 400 starts outside selection, it scored 377/400 against the parent's 378/400. MeanFlow remains the default. [Warm-start recipe](config/libero_long_imf_warm.yaml) · [Paired results and latency](reference/libero-long-imf-warm.json)
+## Reinforcement learning on one-step MeanFlow
+
+On standard LIBERO-Long, PPO reached **94.6%** and GRPO **94.8%**, compared with **94.2%** for supervised MeanFlow and **94.0%** for released VLANeXt. Both RL arms started from the same MeanFlow checkpoint and trained for two rounds of 80 episodes. PPO compared each outcome with other rollouts of the same task. GRPO compared four attempts from the same initial state.
+
+| Policy | Standard Long successes | Recovered / lost vs. MeanFlow | Change in percentage points (95% interval) |
+| --- | ---: | ---: | ---: |
+| MeanFlow + PPO | 473/500 | 21 / 19 | +0.4 (−1.6 to +2.2) |
+| MeanFlow + GRPO | 474/500 | 20 / 17 | +0.6 (−2.0 to +3.2) |
+
+On the 480 starts outside RL training, MeanFlow solved 452, PPO solved 453, and GRPO solved 454. Both intervals span zero when resampling the ten tasks. These results cover one training seed. [Paired RL results](reference/libero-long.json)
+
+### Reproduce the RL comparison
+
+Use the repository root as the working directory. Link `checkpoints/meanflow-long-2000.pt` to the supervised checkpoint and prepare the ten-task demonstration dataset described below. Training uses sibling LIBERO and LIBERO-Plus checkouts named `libero-simulator` and `libero-plus`, with their simulator dependencies installed and separate asset configurations. The commands assume those configurations are in `../.libero-config` and `../.libero-plus-config`.
+
+```bash
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
+PYTHONPATH=../libero-plus LIBERO_CONFIG_PATH=../.libero-plus-config python -m scripts.meanflow_rl
+
+for arm in ppo grpo; do
+  PYTHONPATH=../libero-simulator LIBERO_CONFIG_PATH=../.libero-config python -m scripts.libero_bench_eval \
+    --checkpoint checkpoints/meanflow-long-2000.pt \
+    --rl-checkpoint "outputs/reinflow-grpo/${arm}-round2.pt"
+done
+```
 
 ## Where work belongs
 
@@ -111,7 +138,6 @@ python -m scripts.libero_bench_eval --config config/libero_long_imf_eval.yaml
 
 ## Extend the baseline
 
-- **RL fine-tuning.** Start a separate trainer from the supervised MeanFlow checkpoint. The action field and sampler are in [mean_flow.py](src/models/modules/mean_flow.py). The existing [rollout loop](src/evaluation/libero_bench/parallel_eval_utils.py) shows how actions are executed and how episode success is recorded. An RL collector will also need transitions and the training signals required by its chosen algorithm.
 - **VLA variants.** [VLANeXt.py](src/models/VLANeXt.py) connects backbone features to the action head. Add a separately named training and evaluation config for each variant and record its checkpoint, action horizon, success counts and observation-to-chunk latency. A different backbone needs a compatible checkpoint and head dimensions. The optional Wan adapter imports the upstream `wan` package. To try that architecture, add `src/models/Wan2.2` from the pinned VLANeXt checkout to your `PYTHONPATH`.
 - **One-step control.** To test how much the MeanFlow training contributes, copy the released flow-matching evaluation config, set `model.diffusion_steps` to 1, and choose a distinct `eval.output_dir`. This uses the original checkpoint with a single Euler step.
 

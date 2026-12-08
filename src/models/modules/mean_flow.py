@@ -4,10 +4,17 @@ import torch
 from torch.nn.attention import SDPBackend, sdpa_kernel
 
 
-def mean_flow_loss(field, actions, diagonal_fraction, weight_power=0.0, return_metrics=False, *, objective="mf"):
+def mean_flow_loss(field, actions, diagonal_fraction, weight_power=0.0, return_metrics=False, *, objective="mf", execution_mask=None, reduction="mean"):
     actions = actions.float()
     noise = torch.randn_like(actions)
     batch = actions.shape[0]
+    if execution_mask is not None:
+        if (execution_mask.dtype != torch.bool or execution_mask.shape != actions.shape[:2]
+                or not execution_mask[:, 0].all() or (execution_mask[:, 1:] & ~execution_mask[:, :-1]).any()):
+            raise ValueError("Expected a boolean nonempty execution prefix per chunk")
+        # Attention mixes timesteps. Hide unknown suffix labels in the field input
+        # and JVP tangent as well as in the loss. Invalid slots stay pure noise.
+        actions = torch.where(execution_mask[:, :, None], actions, noise)
     endpoints = torch.rand(2, batch, device=actions.device)
     r, t = endpoints.amin(dim=0), endpoints.amax(dim=0)
     diagonal = torch.rand_like(t) < diagonal_fraction
@@ -25,6 +32,8 @@ def mean_flow_loss(field, actions, diagonal_fraction, weight_power=0.0, return_m
             # This pass supplies only the stopped JVP correction.
             with torch.no_grad():
                 tangent = field(noisy_actions, t, t).to(noisy_actions.dtype)
+                if execution_mask is not None:
+                    tangent = tangent.masked_fill(~execution_mask[:, :, None], 0.0)
         elif objective == "mf":
             tangent = velocity
         else:
@@ -36,9 +45,17 @@ def mean_flow_loss(field, actions, diagonal_fraction, weight_power=0.0, return_m
     # Reordering the iMF residual as pred - (velocity - correction) lets
     # both objectives use exactly the same supervision and robust weighting.
     target = (velocity - correction).detach()
-    mse = (pred.float() - target).square().flatten(1).mean(1)
+    error = (pred.float() - target).square()
+    if execution_mask is None:
+        mse = error.flatten(1).mean(1)
+    else:
+        mse = (error.mean(dim=-1) * execution_mask).sum(1) / execution_mask.sum(1)
     # MeanFlow Eq. 22: weight each example independently, outside the gradient.
-    loss = (mse / (mse.detach() + 1e-3).pow(weight_power)).mean() if weight_power else mse.mean()
+    loss = mse / (mse.detach() + 1e-3).pow(weight_power) if weight_power else mse
+    if reduction == "mean":
+        loss = loss.mean()
+    elif reduction != "none":
+        raise ValueError(f"Unknown MeanFlow loss reduction: {reduction}")
     if not return_metrics:
         return loss
     return loss, {
@@ -56,3 +73,20 @@ def sample_mean_flow(field, noise, steps):
         r = action.new_full((action.shape[0],), (step - 1) / steps)
         action = action - (t - r)[:, None, None] * field(action, r, t).float()
     return action
+
+
+def new_readout_delta(base):
+    delta = torch.nn.Linear(base.in_features, base.out_features, device=base.weight.device, dtype=torch.float32)
+    torch.nn.init.zeros_(delta.weight)
+    torch.nn.init.zeros_(delta.bias)
+    return delta
+
+
+def readout_correction(delta, features):
+    with torch.autocast(device_type=features.device.type, enabled=False):
+        return delta(features.float())
+
+
+def one_step_endpoint(latent, velocity, base_dtype, delta=None, features=None):
+    base = (latent.to(base_dtype).float() - velocity.float()).to(base_dtype).float()
+    return base if delta is None else base - readout_correction(delta, features)
