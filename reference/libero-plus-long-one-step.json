@@ -1,0 +1,238 @@
+{
+  "suite": "LIBERO-Plus Long",
+  "state_index": 0,
+  "policy_seed": 42,
+  "parallel_envs": 32,
+  "settle_ticks": 10,
+  "action_chunk": 8,
+  "expert_calls_per_chunk": 1,
+  "overall": {
+    "variants": 2519,
+    "meanflow_successes": 1981,
+    "euler_successes": 1964,
+    "meanflow_minus_euler_pp": 0.675,
+    "paired": {
+      "both": 1808,
+      "meanflow_only": 173,
+      "euler_only": 156,
+      "neither": 382
+    }
+  },
+  "by_category": {
+    "Background Textures": {
+      "variants": 289,
+      "meanflow_successes": 273,
+      "euler_successes": 270,
+      "meanflow_minus_euler_pp": 1.038,
+      "paired": {
+        "both": 258,
+        "meanflow_only": 15,
+        "euler_only": 12,
+        "neither": 4
+      }
+    },
+    "Camera Viewpoints": {
+      "variants": 419,
+      "meanflow_successes": 300,
+      "euler_successes": 288,
+      "meanflow_minus_euler_pp": 2.864,
+      "paired": {
+        "both": 265,
+        "meanflow_only": 35,
+        "euler_only": 23,
+        "neither": 96
+      }
+    },
+    "Language Instructions": {
+      "variants": 383,
+      "meanflow_successes": 314,
+      "euler_successes": 306,
+      "meanflow_minus_euler_pp": 2.089,
+      "paired": {
+        "both": 289,
+        "meanflow_only": 25,
+        "euler_only": 17,
+        "neither": 52
+      }
+    },
+    "Light Conditions": {
+      "variants": 274,
+      "meanflow_successes": 208,
+      "euler_successes": 210,
+      "meanflow_minus_euler_pp": -0.73,
+      "paired": {
+        "both": 185,
+        "meanflow_only": 23,
+        "euler_only": 25,
+        "neither": 41
+      }
+    },
+    "Objects Layout": {
+      "variants": 312,
+      "meanflow_successes": 255,
+      "euler_successes": 254,
+      "meanflow_minus_euler_pp": 0.321,
+      "paired": {
+        "both": 229,
+        "meanflow_only": 26,
+        "euler_only": 25,
+        "neither": 32
+      }
+    },
+    "Robot Initial States": {
+      "variants": 393,
+      "meanflow_successes": 250,
+      "euler_successes": 253,
+      "meanflow_minus_euler_pp": -0.763,
+      "paired": {
+        "both": 229,
+        "meanflow_only": 21,
+        "euler_only": 24,
+        "neither": 119
+      }
+    },
+    "Sensor Noise": {
+      "variants": 449,
+      "meanflow_successes": 381,
+      "euler_successes": 383,
+      "meanflow_minus_euler_pp": -0.445,
+      "paired": {
+        "both": 353,
+        "meanflow_only": 28,
+        "euler_only": 30,
+        "neither": 38
+      }
+    }
+  },
+  "by_base_task": {
+    "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it": {
+      "variants": 281,
+      "meanflow_successes": 247,
+      "euler_successes": 244,
+      "meanflow_minus_euler_pp": 1.068,
+      "paired": {
+        "both": 231,
+        "meanflow_only": 16,
+        "euler_only": 13,
+        "neither": 21
+      }
+    },
+    "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it": {
+      "variants": 304,
+      "meanflow_successes": 251,
+      "euler_successes": 229,
+      "meanflow_minus_euler_pp": 7.237,
+      "paired": {
+        "both": 205,
+        "meanflow_only": 46,
+        "euler_only": 24,
+        "neither": 29
+      }
+    },
+    "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it": {
+      "variants": 278,
+      "meanflow_successes": 167,
+      "euler_successes": 179,
+      "meanflow_minus_euler_pp": -4.317,
+      "paired": {
+        "both": 146,
+        "meanflow_only": 21,
+        "euler_only": 33,
+        "neither": 78
+      }
+    },
+    "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove": {
+      "variants": 233,
+      "meanflow_successes": 141,
+      "euler_successes": 142,
+      "meanflow_minus_euler_pp": -0.429,
+      "paired": {
+        "both": 120,
+        "meanflow_only": 21,
+        "euler_only": 22,
+        "neither": 70
+      }
+    },
+    "LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket": {
+      "variants": 194,
+      "meanflow_successes": 165,
+      "euler_successes": 157,
+      "meanflow_minus_euler_pp": 4.124,
+      "paired": {
+        "both": 155,
+        "meanflow_only": 10,
+        "euler_only": 2,
+        "neither": 27
+      }
+    },
+    "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket": {
+      "variants": 212,
+      "meanflow_successes": 178,
+      "euler_successes": 179,
+      "meanflow_minus_euler_pp": -0.472,
+      "paired": {
+        "both": 175,
+        "meanflow_only": 3,
+        "euler_only": 4,
+        "neither": 30
+      }
+    },
+    "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket": {
+      "variants": 210,
+      "meanflow_successes": 171,
+      "euler_successes": 170,
+      "meanflow_minus_euler_pp": 0.476,
+      "paired": {
+        "both": 162,
+        "meanflow_only": 9,
+        "euler_only": 8,
+        "neither": 31
+      }
+    },
+    "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate": {
+      "variants": 287,
+      "meanflow_successes": 224,
+      "euler_successes": 221,
+      "meanflow_minus_euler_pp": 1.045,
+      "paired": {
+        "both": 211,
+        "meanflow_only": 13,
+        "euler_only": 10,
+        "neither": 53
+      }
+    },
+    "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate": {
+      "variants": 283,
+      "meanflow_successes": 239,
+      "euler_successes": 249,
+      "meanflow_minus_euler_pp": -3.534,
+      "paired": {
+        "both": 224,
+        "meanflow_only": 15,
+        "euler_only": 25,
+        "neither": 19
+      }
+    },
+    "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy": {
+      "variants": 237,
+      "meanflow_successes": 198,
+      "euler_successes": 194,
+      "meanflow_minus_euler_pp": 1.688,
+      "paired": {
+        "both": 179,
+        "meanflow_only": 19,
+        "euler_only": 15,
+        "neither": 24
+      }
+    }
+  },
+  "task_cluster_bootstrap": {
+    "replicates": 20000,
+    "seed": 42,
+    "clusters": 10,
+    "percentile_95_interval_pp": [
+      -1.406,
+      2.932
+    ]
+  }
+}
